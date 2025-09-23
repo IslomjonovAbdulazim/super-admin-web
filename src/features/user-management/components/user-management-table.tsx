@@ -1,7 +1,14 @@
 import { useState } from 'react'
-import { MoreHorizontal, UserCheck, UserX, Trash2, Edit, Phone, Building } from 'lucide-react'
+import { MoreHorizontal, UserCheck, UserX, Trash2, Edit, Phone, Building, Users } from 'lucide-react'
 import { format } from 'date-fns'
 import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -77,42 +84,79 @@ export function UserManagementTable({ data, isLoading, onEdit, onRefresh }: User
 
   if (isLoading) {
     return (
-      <div className='rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-sm'>
-        <div className='p-8 text-center'>
-          <div className='animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto'></div>
-          <p className='mt-2 text-muted-foreground'>Loading users...</p>
-        </div>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Admins</CardTitle>
+          <CardDescription>Loading...</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className='flex items-center justify-center py-8'>
+            <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary'></div>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  if (data.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Admins</CardTitle>
+          <CardDescription>No admins found</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className='flex flex-col items-center justify-center py-8'>
+            <Users className='h-12 w-12 text-muted-foreground mb-4' />
+            <p className='text-muted-foreground text-center'>
+              No admins have been created yet.
+              <br />
+              Click "Add Admin" to get started.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
     )
   }
 
   return (
     <>
-      <div className='rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-sm'>
-
-        {/* Table */}
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Admin</TableHead>
-              <TableHead>Learning Center</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead className='w-[100px]'>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.length === 0 ? (
+      <Card className='border-0 shadow-lg bg-gradient-to-br from-card via-card to-card/95'>
+        <CardHeader className='pb-4'>
+          <div className='flex items-center justify-between'>
+            <div>
+              <CardTitle className='text-xl font-semibold flex items-center gap-2'>
+                <Users className='h-5 w-5 text-primary' />
+                Admins ({data.length})
+              </CardTitle>
+              <CardDescription className='mt-1'>
+                Manage admin users and their access permissions
+              </CardDescription>
+            </div>
+            <div className='text-right'>
+              <div className='text-sm text-muted-foreground'>Active Admins</div>
+              <div className='text-2xl font-bold text-primary'>
+                {data.filter(user => user.is_active).length}
+              </div>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={4} className='text-center h-24 text-muted-foreground'>
-                  No admins found.
-                </TableCell>
+                <TableHead>Admin</TableHead>
+                <TableHead>Learning Center</TableHead>
+                <TableHead>Created</TableHead>
+                <TableHead className='w-[70px]'>Actions</TableHead>
               </TableRow>
-            ) : (
-              data.map((user) => <AdminRow key={user.id} user={user} onEdit={onEdit} onToggleActive={handleToggleActive} onDelete={handleDelete} />)
-            )}
-          </TableBody>
-        </Table>
-      </div>
+            </TableHeader>
+            <TableBody>
+              {data.map((user) => <AdminRow key={user.id} user={user} onEdit={onEdit} onToggleActive={handleToggleActive} onDelete={handleDelete} />)}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       <ConfirmDialog
         open={deleteDialogOpen}
@@ -136,31 +180,31 @@ function AdminRow({ user, onEdit, onToggleActive, onDelete }: {
   onDelete: (user: User) => void
 }) {
   return (
-    <TableRow className='hover:bg-muted/50'>
+    <TableRow key={user.id}>
       {/* Admin */}
-      <TableCell>
-        <div className='flex items-center space-x-3'>
+      <TableCell className='max-w-[300px]'>
+        <div className='flex items-center gap-3'>
           <div className='flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-r from-primary/20 to-primary/10 border border-primary/20'>
             <span className='text-sm font-medium text-primary'>
               {user.name.split(' ').map(n => n[0]).join('').toUpperCase()}
             </span>
           </div>
-          <div>
-            <div className='font-medium text-gray-900 dark:text-gray-100'>{user.name}</div>
+          <div className='min-w-0 flex-1'>
+            <div className='font-medium truncate' title={user.name}>{user.name}</div>
             <div className='flex items-center text-sm text-muted-foreground'>
               <Phone className='mr-1 h-3 w-3' />
-              {user.phone}
+              <span className='truncate'>{user.phone}</span>
             </div>
           </div>
         </div>
       </TableCell>
 
-      {/* Learning Center - will show name and logo */}
+      {/* Learning Center */}
       <LearningCenterCell learningCenterId={user.learning_center_id} />
 
       {/* Created */}
       <TableCell>
-        <div className='text-sm text-muted-foreground'>
+        <div className='flex items-center gap-2 text-sm text-muted-foreground'>
           {format(new Date(user.created_at), 'MMM dd, yyyy')}
         </div>
       </TableCell>
@@ -169,20 +213,17 @@ function AdminRow({ user, onEdit, onToggleActive, onDelete }: {
       <TableCell>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button 
-              variant='ghost' 
-              className='h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-gray-800'
-            >
+            <Button variant='ghost' className='h-8 w-8 p-0'>
               <span className='sr-only'>Open menu</span>
               <MoreHorizontal className='h-4 w-4' />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align='end' className='w-48'>
+          <DropdownMenuContent align='end'>
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => onEdit(user)}>
               <Edit className='mr-2 h-4 w-4' />
-              Edit Admin
+              Edit
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onToggleActive(user)}>
               {user.is_active ? (
@@ -200,10 +241,10 @@ function AdminRow({ user, onEdit, onToggleActive, onDelete }: {
             <DropdownMenuSeparator />
             <DropdownMenuItem 
               onClick={() => onDelete(user)}
-              className='text-red-600 dark:text-red-400'
+              className='text-red-600'
             >
               <Trash2 className='mr-2 h-4 w-4' />
-              Delete Admin
+              Delete
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -222,23 +263,30 @@ function LearningCenterCell({ learningCenterId }: { learningCenterId: number }) 
   const center = (learningCenters as any[]).find((c: any) => c.id === learningCenterId)
 
   return (
-    <TableCell>
+    <TableCell className='max-w-[200px]'>
       {center ? (
-        <div className='flex items-center space-x-3'>
+        <div className='flex items-center gap-3'>
           <Avatar className='h-8 w-8'>
-            <AvatarImage src={getLogoUrl(center.logo)} alt={center.name} />
+            <AvatarImage
+              src={getLogoUrl(center.logo || null)}
+              alt={center.name}
+            />
             <AvatarFallback>
               <Building className='h-4 w-4' />
             </AvatarFallback>
           </Avatar>
-          <div>
-            <div className='font-medium text-gray-900 dark:text-gray-100'>{center.name}</div>
-            <div className='text-sm text-muted-foreground'>ID: {center.id}</div>
+          <div className='min-w-0 flex-1'>
+            <div className='font-medium text-sm truncate' title={center.name}>
+              {center.name}
+            </div>
+            <div className='text-sm text-muted-foreground'>
+              ID: {center.id}
+            </div>
           </div>
         </div>
       ) : (
-        <div className='flex items-center text-sm text-muted-foreground'>
-          <Building className='mr-2 h-4 w-4' />
+        <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+          <Building className='h-4 w-4' />
           <span>Center #{learningCenterId}</span>
         </div>
       )}
