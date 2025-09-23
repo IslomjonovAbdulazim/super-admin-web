@@ -11,9 +11,9 @@ interface ImagePreviewDialogProps {
 }
 
 export function ImagePreviewDialog({ word, open, onOpenChange }: ImagePreviewDialogProps) {
-  if (!word || !word.image_url) return null
+  if (!word || !word.image) return null
 
-  const imageUrl = getImageUrl(word.image_url)
+  const imageUrl = getImageUrl(word.image)
 
   const handleDownload = () => {
     if (imageUrl) {

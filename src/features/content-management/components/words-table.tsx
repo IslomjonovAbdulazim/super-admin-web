@@ -219,13 +219,13 @@ export function WordsTable({
                     </TableCell>
                     <TableCell>
                       <div className='flex items-center gap-1'>
-                        {word.audio_url && (
+                        {word.audio && (
                           <Button
                             variant='ghost'
                             size='sm'
                             className='h-8 w-8 p-0 text-green-600 hover:text-green-700 hover:bg-green-50'
                             onClick={() => {
-                              const audioUrl = getAudioUrl(word.audio_url || null)
+                              const audioUrl = getAudioUrl(word.audio || null)
                               if (audioUrl) {
                                 const audio = new Audio(audioUrl)
                                 audio.play().catch(console.error)
@@ -236,7 +236,7 @@ export function WordsTable({
                             <Volume2 className='h-4 w-4' />
                           </Button>
                         )}
-                        {word.image_url && (
+                        {word.image && (
                           <Button
                             variant='ghost'
                             size='sm'
@@ -251,7 +251,7 @@ export function WordsTable({
                             <Image className='h-4 w-4' />
                           </Button>
                         )}
-                        {!word.audio_url && !word.image_url && (
+                        {!word.audio && !word.image && (
                           <span className='text-xs text-muted-foreground px-2'>No media</span>
                         )}
                       </div>
@@ -285,10 +285,10 @@ export function WordsTable({
                             Edit
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          {word.audio_url ? (
+                          {word.audio ? (
                             <DropdownMenuItem 
                               onClick={() => {
-                                const audioUrl = getAudioUrl(word.audio_url || null)
+                                const audioUrl = getAudioUrl(word.audio || null)
                                 if (audioUrl) {
                                   const audio = new Audio(audioUrl)
                                   audio.play().catch(console.error)
@@ -301,14 +301,13 @@ export function WordsTable({
                           ) : null}
                           <DropdownMenuItem onClick={() => onUploadMedia(word, 'audio')}>
                             <Upload className='mr-2 h-4 w-4' />
-                            {word.audio_url ? 'Update Audio' : 'Upload Audio'}
+                            {word.audio ? 'Update Audio' : 'Upload Audio'}
                           </DropdownMenuItem>
-                          {word.image_url ? (
+                          {word.image ? (
                             <DropdownMenuItem 
                               onClick={() => {
-                                const imageUrl = getImageUrl(word.image_url || null)
-                                if (imageUrl) {
-                                  window.open(imageUrl, '_blank')
+                                if (onPreviewImage) {
+                                  onPreviewImage(word)
                                 }
                               }}
                             >
@@ -318,7 +317,7 @@ export function WordsTable({
                           ) : null}
                           <DropdownMenuItem onClick={() => onUploadMedia(word, 'image')}>
                             <Upload className='mr-2 h-4 w-4' />
-                            {word.image_url ? 'Update Image' : 'Upload Image'}
+                            {word.image ? 'Update Image' : 'Upload Image'}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem

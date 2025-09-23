@@ -36,8 +36,8 @@ export interface Word {
   lesson_id: number
   lesson_title?: string
   order: number
-  audio_url?: string
-  image_url?: string
+  audio?: string
+  image?: string
   is_active: boolean
   created_at: string
   updated_at: string
