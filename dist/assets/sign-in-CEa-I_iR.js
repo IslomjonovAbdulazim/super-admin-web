@@ -1,0 +1,1 @@
+import{j as m}from"./index-_ZfwcSoY.js";import{b as o}from"./index-C65EpDQA.js";import{S as a}from"./skeleton-BwfoUu7z.js";import"./index-B0dyx33f.js";const e=()=>m.jsx(o,{initialValues:{emailAddress:"your_mail+shadcn_admin@gmail.com"},fallback:m.jsx(a,{className:"h-[30rem] w-[25rem]"})});export{e as component};

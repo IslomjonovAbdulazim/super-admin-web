@@ -1,0 +1,88 @@
+import type { User } from './users-api'
+
+// Mock data for testing the UI while backend endpoints are being implemented
+export const mockUsers: User[] = [
+  {
+    id: 1,
+    phone: '+998901234567',
+    name: 'John Smith',
+    role: 'admin',
+    learning_center_id: 1,
+    coins: 0,
+    is_active: true,
+    created_at: '2024-01-15T10:30:00Z',
+  },
+  {
+    id: 2,
+    phone: '+998907654321',
+    name: 'Sarah Johnson',
+    role: 'teacher',
+    learning_center_id: 1,
+    coins: 150,
+    is_active: true,
+    created_at: '2024-01-20T14:20:00Z',
+  },
+  {
+    id: 3,
+    phone: '+998901111111',
+    name: 'Mike Wilson',
+    role: 'teacher',
+    learning_center_id: 2,
+    coins: 200,
+    is_active: true,
+    created_at: '2024-02-05T09:15:00Z',
+  },
+  {
+    id: 4,
+    phone: '+998902222222',
+    name: 'Emma Davis',
+    role: 'student',
+    learning_center_id: 1,
+    coins: 50,
+    is_active: true,
+    created_at: '2024-02-10T11:45:00Z',
+  },
+  {
+    id: 5,
+    phone: '+998903333333',
+    name: 'Alex Brown',
+    role: 'student',
+    learning_center_id: 2,
+    coins: 75,
+    is_active: false,
+    created_at: '2024-02-15T16:30:00Z',
+  },
+  {
+    id: 6,
+    phone: '+998904444444',
+    name: 'Lisa Garcia',
+    role: 'admin',
+    learning_center_id: 2,
+    coins: 0,
+    is_active: true,
+    created_at: '2024-03-01T08:15:00Z',
+  },
+  {
+    id: 7,
+    phone: '+998905555555',
+    name: 'David Martinez',
+    role: 'teacher',
+    learning_center_id: 3,
+    coins: 300,
+    is_active: true,
+    created_at: '2024-03-05T12:20:00Z',
+  },
+  {
+    id: 8,
+    phone: '+998906666666',
+    name: 'Sophie Anderson',
+    role: 'student',
+    learning_center_id: 3,
+    coins: 25,
+    is_active: true,
+    created_at: '2024-03-10T15:45:00Z',
+  },
+]
+
+// Enable/disable mock mode
+export const USE_MOCK_DATA = false
