@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Plus, Download, GraduationCap } from 'lucide-react'
+import { Plus, Download, GraduationCap, Check, ChevronsUpDown, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -18,8 +18,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from '@/components/ui/command'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { TopNav } from '@/components/layout/top-nav'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search as SearchComponent } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { ConfigDrawer } from '@/components/config-drawer'
 import { contentApi, type Lesson } from '@/lib/content-api'
 import { learningCentersApi } from '@/lib/learning-centers-api'
 import { getLogoUrl } from '@/lib/media-utils'
@@ -36,6 +55,7 @@ export function LessonsPage() {
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCourse, setSelectedCourse] = useState<string>(search.courseId?.toString() || '')
+  const [coursePopoverOpen, setCoursePopoverOpen] = useState(false)
 
   // Fetch courses for selection
   const {
@@ -87,7 +107,10 @@ export function LessonsPage() {
   const handleViewWords = (lesson: Lesson) => {
     navigate({ 
       to: '/content/words', 
-      search: { lessonId: lesson.id } 
+      search: { 
+        courseId: lesson.course_id,
+        lessonId: lesson.id 
+      } 
     })
   }
 
@@ -111,17 +134,33 @@ export function LessonsPage() {
   // Show course selection if no course is selected
   if (!selectedCourse) {
     return (
-      <div className='flex-1 space-y-6 p-6'>
-        {/* Header */}
-        <div>
-          <h1 className='text-3xl font-bold tracking-tight'>Lesson Management</h1>
-          <p className='text-muted-foreground'>
-            Select a course to view and manage its lessons
-          </p>
-        </div>
+      <>
+        {/* ===== Top Heading ===== */}
+        <Header>
+          <TopNav links={topNav} />
+          <div className='ms-auto flex items-center space-x-4'>
+            <SearchComponent />
+            <ThemeSwitch />
+            <ConfigDrawer />
+            <ProfileDropdown />
+          </div>
+        </Header>
 
-        {/* Course Selection */}
-        <Card className='max-w-2xl'>
+        {/* ===== Main ===== */}
+        <Main>
+          <div className='mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
+            <div className='space-y-1'>
+              <h1 className='text-3xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent'>
+                Lesson Management
+              </h1>
+              <p className='text-muted-foreground text-lg'>
+                Select a course to view and manage its lessons
+              </p>
+            </div>
+          </div>
+
+          {/* Course Selection */}
+          <Card className='max-w-2xl mb-6'>
           <CardHeader>
             <CardTitle className='flex items-center gap-2'>
               <GraduationCap className='h-5 w-5' />
@@ -132,37 +171,87 @@ export function LessonsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
-            <Select value={selectedCourse} onValueChange={handleCourseChange}>
-              <SelectTrigger>
-                <SelectValue placeholder='Choose a course...' />
-              </SelectTrigger>
-              <SelectContent>
-                {courses.map((course) => {
-                  const center = learningCenters.find(c => c.id === course.learning_center_id)
-                  return (
-                    <SelectItem key={course.id} value={course.id.toString()}>
-                      <div className='flex items-center gap-3 py-1'>
-                        <Avatar className='h-8 w-8'>
-                          <AvatarImage
-                            src={getLogoUrl(center?.logo || '')}
-                            alt={center?.name}
-                          />
-                          <AvatarFallback>
-                            <GraduationCap className='h-4 w-4' />
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className='flex-1'>
-                          <div className='font-medium'>{course.title}</div>
-                          <div className='text-sm text-muted-foreground'>
-                            {center?.name || `Center ${course.learning_center_id}`} • {course.lessons_count || 0} lessons
-                          </div>
+            <Popover open={coursePopoverOpen} onOpenChange={setCoursePopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant='outline'
+                  role='combobox'
+                  aria-expanded={coursePopoverOpen}
+                  className='w-full justify-between'
+                >
+                  {selectedCourse ? (
+                    (() => {
+                      const course = courses.find(c => c.id.toString() === selectedCourse)
+                      const center = learningCenters.find(c => c.id === course?.learning_center_id)
+                      return (
+                        <div className='flex items-center gap-2'>
+                          <Avatar className='h-6 w-6'>
+                            <AvatarImage
+                              src={getLogoUrl(center?.logo || '')}
+                              alt={center?.name}
+                            />
+                            <AvatarFallback>
+                              <GraduationCap className='h-3 w-3' />
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className='truncate'>{course?.title}</span>
                         </div>
-                      </div>
-                    </SelectItem>
-                  )
-                })}
-              </SelectContent>
-            </Select>
+                      )
+                    })()
+                  ) : (
+                    <div className='flex items-center gap-2 text-muted-foreground'>
+                      <Search className='h-4 w-4' />
+                      <span>Search courses...</span>
+                    </div>
+                  )}
+                  <ChevronsUpDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className='w-full p-0'>
+                <Command>
+                  <CommandInput placeholder='Search courses...' />
+                  <CommandEmpty>No courses found.</CommandEmpty>
+                  <CommandGroup>
+                    {courses.map((course) => {
+                      const center = learningCenters.find(c => c.id === course.learning_center_id)
+                      return (
+                        <CommandItem
+                          key={course.id}
+                          value={`${course.title} ${center?.name || ''}`}
+                          onSelect={() => {
+                            handleCourseChange(course.id.toString())
+                            setCoursePopoverOpen(false)
+                          }}
+                        >
+                          <div className='flex items-center gap-3 w-full'>
+                            <Avatar className='h-8 w-8'>
+                              <AvatarImage
+                                src={getLogoUrl(center?.logo || '')}
+                                alt={center?.name}
+                              />
+                              <AvatarFallback>
+                                <GraduationCap className='h-4 w-4' />
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className='flex-1'>
+                              <div className='font-medium'>{course.title}</div>
+                              <div className='text-sm text-muted-foreground'>
+                                {center?.name || `Center ${course.learning_center_id}`} • Lessons
+                              </div>
+                            </div>
+                            <Check
+                              className={`ml-auto h-4 w-4 ${
+                                selectedCourse === course.id.toString() ? 'opacity-100' : 'opacity-0'
+                              }`}
+                            />
+                          </div>
+                        </CommandItem>
+                      )
+                    })}
+                  </CommandGroup>
+                </Command>
+              </PopoverContent>
+            </Popover>
 
             {coursesLoading && (
               <div className='flex items-center justify-center py-4'>
@@ -198,63 +287,81 @@ export function LessonsPage() {
             </Card>
           </div>
         )}
-      </div>
+        </Main>
+      </>
     )
   }
 
   // Show lessons for selected course
   return (
-    <div className='flex-1 space-y-6 p-6'>
-      {/* Header */}
-      <div className='flex items-center justify-between'>
-        <div>
-          <h1 className='text-3xl font-bold tracking-tight'>Lesson Management</h1>
-          <div className='flex items-center gap-2 mt-1'>
-            <p className='text-muted-foreground'>
-              Managing lessons for
-            </p>
-            {selectedCenter && (
-              <Avatar className='h-5 w-5'>
-                <AvatarImage
-                  src={getLogoUrl(selectedCenter.logo || '')}
-                  alt={selectedCenter.name}
-                />
-                <AvatarFallback>
-                  <GraduationCap className='h-3 w-3' />
-                </AvatarFallback>
-              </Avatar>
-            )}
-            <Badge variant='outline'>
-              {selectedCourseData?.title}
-            </Badge>
+    <>
+      {/* ===== Top Heading ===== */}
+      <Header>
+        <TopNav links={topNav} />
+        <div className='ms-auto flex items-center space-x-4'>
+          <SearchComponent />
+          <ThemeSwitch />
+          <ConfigDrawer />
+          <ProfileDropdown />
+        </div>
+      </Header>
+
+      {/* ===== Main ===== */}
+      <Main>
+        <div className='mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
+          <div className='space-y-1'>
+            <h1 className='text-3xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent'>
+              Lesson Management
+            </h1>
+            <div className='flex items-center gap-2 mt-1'>
+              <p className='text-muted-foreground text-lg'>
+                Managing lessons for
+              </p>
+              {selectedCenter && (
+                <Avatar className='h-5 w-5'>
+                  <AvatarImage
+                    src={getLogoUrl(selectedCenter.logo || '')}
+                    alt={selectedCenter.name}
+                  />
+                  <AvatarFallback>
+                    <GraduationCap className='h-3 w-3' />
+                  </AvatarFallback>
+                </Avatar>
+              )}
+              <Badge variant='outline'>
+                {selectedCourseData?.title}
+              </Badge>
+            </div>
+          </div>
+          <div className='flex items-center space-x-3'>
+            <Button 
+              variant='outline' 
+              onClick={() => setSelectedCourse('')}
+            >
+              Change Course
+            </Button>
+            <BulkCreateLessonsDialog
+              courseId={parseInt(selectedCourse)}
+              courseName={selectedCourseData?.title || 'Selected Course'}
+              onSuccess={handleRefresh}
+            />
+            <CreateLessonDialog 
+              courseId={parseInt(selectedCourse)} 
+              onSuccess={handleRefresh}
+            >
+              <Button 
+                size='lg'
+                className='bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary/80 shadow-lg hover:shadow-xl transition-all duration-200'
+              >
+                <Plus className='mr-2 h-5 w-5' />
+                Add Lesson
+              </Button>
+            </CreateLessonDialog>
           </div>
         </div>
-        <div className='flex items-center gap-2'>
-          <Button 
-            variant='outline' 
-            onClick={() => setSelectedCourse('')}
-          >
-            Change Course
-          </Button>
-          <BulkCreateLessonsDialog
-            courseId={parseInt(selectedCourse)}
-            courseName={selectedCourseData?.title || 'Selected Course'}
-            onSuccess={handleRefresh}
-          />
-          <CreateLessonDialog 
-            courseId={parseInt(selectedCourse)} 
-            onSuccess={handleRefresh}
-          >
-            <Button>
-              <Plus className='h-4 w-4' />
-              Add Lesson
-            </Button>
-          </CreateLessonDialog>
-        </div>
-      </div>
 
-      {/* Filters */}
-      <div className='flex flex-col gap-3 md:flex-row md:items-center'>
+        {/* Filters */}
+        <div className='flex flex-col gap-3 md:flex-row md:items-center mb-6'>
         <div className='flex-1'>
           <Input
             placeholder='Search lessons...'
@@ -269,34 +376,35 @@ export function LessonsPage() {
             Export
           </Button>
         </div>
-      </div>
-
-      {/* Results Summary */}
-      {searchQuery && (
-        <div className='flex items-center gap-2 text-sm text-muted-foreground'>
-          <span>Showing {filteredLessons.length} of {lessons.length} lessons</span>
-          <Badge variant='secondary'>
-            Search: "{searchQuery}"
-          </Badge>
-          <Button
-            variant='ghost'
-            size='sm'
-            onClick={() => setSearchQuery('')}
-          >
-            Clear search
-          </Button>
         </div>
-      )}
 
-      {/* Lessons Table */}
-      <LessonsTable
-        data={filteredLessons}
-        isLoading={lessonsLoading}
-        onEdit={handleEdit}
-        onViewWords={handleViewWords}
-        onRefresh={handleRefresh}
-        courseName={selectedCourseData?.title}
-      />
+        {/* Results Summary */}
+        {searchQuery && (
+          <div className='flex items-center gap-2 text-sm text-muted-foreground mb-6'>
+            <span>Showing {filteredLessons.length} of {lessons.length} lessons</span>
+            <Badge variant='secondary'>
+              Search: "{searchQuery}"
+            </Badge>
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={() => setSearchQuery('')}
+            >
+              Clear search
+            </Button>
+          </div>
+        )}
+
+        {/* Lessons Table */}
+        <LessonsTable
+          data={filteredLessons}
+          isLoading={lessonsLoading}
+          onEdit={handleEdit}
+          onViewWords={handleViewWords}
+          onRefresh={handleRefresh}
+          courseName={selectedCourseData?.title}
+        />
+      </Main>
 
       {/* Edit Dialog */}
       <EditLessonDialog
@@ -305,6 +413,27 @@ export function LessonsPage() {
         onOpenChange={setEditDialogOpen}
         onSuccess={handleRefresh}
       />
-    </div>
+    </>
   )
 }
+
+const topNav = [
+  {
+    title: 'Courses',
+    href: '/content/courses',
+    isActive: false,
+    disabled: false,
+  },
+  {
+    title: 'Lessons',
+    href: '/content/lessons',
+    isActive: true,
+    disabled: false,
+  },
+  {
+    title: 'Words',
+    href: '/content/words',
+    isActive: false,
+    disabled: false,
+  },
+]

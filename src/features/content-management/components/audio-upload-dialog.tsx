@@ -1,7 +1,7 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Upload, Volume2, FileAudio, X, Check, Loader2, FolderOpen, Mic, Wand2 } from 'lucide-react'
+import { Upload, Volume2, FileAudio, X, Check, Loader2, FolderOpen, Wand2, Play, Pause } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -11,10 +11,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { contentApi, type Word } from '@/lib/content-api'
+import { generateAudio, blobToFile } from '@/lib/tts-api'
+import { NARAKEET_LANGUAGES, getLanguageDisplayName, findLanguageByCode } from '@/lib/narakeet-languages'
 import { cn } from '@/lib/utils'
 
 interface AudioUploadDialogProps {
@@ -30,6 +39,8 @@ interface UploadedFile {
   uploading: boolean
   uploaded: boolean
   error?: string
+  audioUrl?: string
+  isPlaying?: boolean
 }
 
 export function AudioUploadDialog({ word, open, onOpenChange, onSuccess }: AudioUploadDialogProps) {
@@ -38,7 +49,12 @@ export function AudioUploadDialog({ word, open, onOpenChange, onSuccess }: Audio
   const [showGenerateDialog, setShowGenerateDialog] = useState(false)
   const [generationText, setGenerationText] = useState(word.word)
   const [isGenerating, setIsGenerating] = useState(false)
+  const [selectedLanguage, setSelectedLanguage] = useState<string>(() => {
+    return localStorage.getItem('lastUsedLanguage') || 'en-US'
+  })
+  const [playingFileIndex, setPlayingFileIndex] = useState<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const audioRefs = useRef<(HTMLAudioElement | null)[]>([])
   const queryClient = useQueryClient()
 
   // Upload audio mutation
@@ -57,12 +73,28 @@ export function AudioUploadDialog({ word, open, onOpenChange, onSuccess }: Audio
     },
   })
 
+  // Save selected language to localStorage
+  useEffect(() => {
+    if (selectedLanguage) {
+      localStorage.setItem('lastUsedLanguage', selectedLanguage)
+    }
+  }, [selectedLanguage])
+
   const resetState = () => {
+    // Clean up audio URLs
+    selectedFiles.forEach(file => {
+      if (file.audioUrl) {
+        URL.revokeObjectURL(file.audioUrl)
+      }
+    })
+    
     setSelectedFiles([])
     setShowGenerateDialog(false)
     setDragActive(false)
     setGenerationText(word.word)
     setIsGenerating(false)
+    setPlayingFileIndex(null)
+    audioRefs.current = []
   }
 
   const handleDrag = useCallback((e: React.DragEvent) => {
@@ -113,6 +145,8 @@ export function AudioUploadDialog({ word, open, onOpenChange, onSuccess }: Audio
         file,
         uploading: false,
         uploaded: false,
+        audioUrl: URL.createObjectURL(file),
+        isPlaying: false
       }
     }).filter(Boolean) as UploadedFile[]
 
@@ -122,6 +156,18 @@ export function AudioUploadDialog({ word, open, onOpenChange, onSuccess }: Audio
   const removeFile = (index: number) => {
     setSelectedFiles(prev => {
       const newFiles = [...prev]
+      const fileToRemove = newFiles[index]
+      
+      // Clean up audio URL
+      if (fileToRemove.audioUrl) {
+        URL.revokeObjectURL(fileToRemove.audioUrl)
+      }
+      
+      // Stop playing if this file is currently playing
+      if (playingFileIndex === index) {
+        setPlayingFileIndex(null)
+      }
+      
       newFiles.splice(index, 1)
       return newFiles
     })
@@ -154,16 +200,89 @@ export function AudioUploadDialog({ word, open, onOpenChange, onSuccess }: Audio
       return
     }
 
+    if (!selectedLanguage) {
+      toast.error('Please select a language for generation')
+      return
+    }
+
     setIsGenerating(true)
     
     try {
-      // TODO: Implement actual audio generation API call
-      await new Promise(resolve => setTimeout(resolve, 2000)) // Simulate API call
-      toast.error('Audio generation feature is coming soon!')
+      const selectedLang = findLanguageByCode(selectedLanguage)
+      const languageName = selectedLang ? getLanguageDisplayName(selectedLang) : selectedLanguage
+      
+      toast.info(`Generating audio for "${generationText}" in ${languageName}...`)
+      
+      // Generate audio using backend TTS API
+      const result = await generateAudio({
+        text: generationText,
+        languageCode: selectedLanguage
+      })
+
+      if (!result.success || !result.audioBlob) {
+        throw new Error(result.error || 'Failed to generate audio')
+      }
+
+      // Convert blob to file and add to file list
+      const audioFile = blobToFile(
+        result.audioBlob,
+        `${generationText.replace(/[^a-zA-Z0-9]/g, '_')}_${selectedLanguage}.m4a`
+      )
+
+      // Add to selected files list
+      const newUploadedFile: UploadedFile = {
+        file: audioFile,
+        uploading: false,
+        uploaded: false,
+        audioUrl: URL.createObjectURL(audioFile),
+        isPlaying: false
+      }
+
+      setSelectedFiles(prev => [...prev, newUploadedFile])
+      
+      toast.success(`Audio generated successfully! Added to file list.`)
+      
+      // Go back to main upload dialog
+      setShowGenerateDialog(false)
+      
     } catch (error) {
-      toast.error('Failed to generate audio')
+      console.error('Audio generation error:', error)
+      
+      if (error instanceof Error) {
+        toast.error(error.message)
+      } else {
+        toast.error('Failed to generate audio. Please try again.')
+      }
     } finally {
       setIsGenerating(false)
+    }
+  }
+
+  const togglePlayAudio = (index: number) => {
+    const audioRef = audioRefs.current[index]
+    const file = selectedFiles[index]
+    
+    if (!audioRef || !file.audioUrl) return
+
+    if (playingFileIndex === index) {
+      // Currently playing this file, pause it
+      audioRef.pause()
+      setPlayingFileIndex(null)
+    } else {
+      // Stop any other playing audio
+      if (playingFileIndex !== null && audioRefs.current[playingFileIndex]) {
+        audioRefs.current[playingFileIndex]?.pause()
+      }
+      
+      // Play this audio
+      audioRef.currentTime = 0
+      audioRef.play()
+      setPlayingFileIndex(index)
+      
+      // Set up event listener to update state when audio ends
+      audioRef.onended = () => {
+        setPlayingFileIndex(null)
+      }
     }
   }
 
@@ -188,7 +307,10 @@ export function AudioUploadDialog({ word, open, onOpenChange, onSuccess }: Audio
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='sm:max-w-[700px] max-h-[80vh] flex flex-col'>
+      <DialogContent className={cn(
+        'max-h-[80vh] flex flex-col',
+        showGenerateDialog ? 'sm:max-w-[500px]' : 'sm:max-w-[700px]'
+      )}>
         <DialogHeader>
           <DialogTitle className='flex items-center gap-2'>
             <Volume2 className='h-5 w-5' />
@@ -250,6 +372,18 @@ export function AudioUploadDialog({ word, open, onOpenChange, onSuccess }: Audio
                 <div className='space-y-3 max-h-[200px] overflow-y-auto'>
                   {selectedFiles.map((file, index) => (
                     <div key={index} className='flex items-center gap-3 p-3 border rounded-lg'>
+                      {/* Hidden audio element for each file */}
+                      {file.audioUrl && (
+                        <audio
+                          ref={(el) => {
+                            audioRefs.current[index] = el
+                          }}
+                          src={file.audioUrl}
+                          preload='metadata'
+                          style={{ display: 'none' }}
+                        />
+                      )}
+                      
                       <div className='h-12 w-12 rounded bg-muted flex items-center justify-center'>
                         <FileAudio className='h-6 w-6 text-muted-foreground' />
                       </div>
@@ -269,6 +403,23 @@ export function AudioUploadDialog({ word, open, onOpenChange, onSuccess }: Audio
                         )}
                       </div>
                       <div className='flex items-center gap-2'>
+                        {/* Play/Pause Button */}
+                        {file.audioUrl && (
+                          <Button
+                            variant='ghost'
+                            size='sm'
+                            onClick={() => togglePlayAudio(index)}
+                            disabled={file.uploading}
+                            className='h-8 w-8 p-0'
+                          >
+                            {playingFileIndex === index ? (
+                              <Pause className='h-4 w-4' />
+                            ) : (
+                              <Play className='h-4 w-4' />
+                            )}
+                          </Button>
+                        )}
+                        
                         {file.uploading && (
                           <Loader2 className='h-4 w-4 animate-spin text-primary' />
                         )}
@@ -300,14 +451,14 @@ export function AudioUploadDialog({ word, open, onOpenChange, onSuccess }: Audio
             </>
           ) : (
             /* Generate Audio Section */
-            <div className='space-y-6'>
-              <div className='text-center py-6'>
-                <div className='rounded-full bg-primary/10 p-6 w-fit mx-auto mb-4'>
-                  <Wand2 className='h-12 w-12 text-primary' />
+            <div className='space-y-4'>
+              <div className='text-center py-4'>
+                <div className='rounded-full bg-primary/10 p-4 w-fit mx-auto mb-3'>
+                  <Wand2 className='h-8 w-8 text-primary' />
                 </div>
-                <h3 className='text-xl font-semibold mb-2'>AI Audio Generation</h3>
-                <p className='text-muted-foreground'>
-                  Generate high-quality pronunciation audio using artificial intelligence
+                <h3 className='text-lg font-semibold mb-1'>AI Audio Generation</h3>
+                <p className='text-sm text-muted-foreground'>
+                  Generate pronunciation audio
                 </p>
               </div>
 
@@ -319,31 +470,24 @@ export function AudioUploadDialog({ word, open, onOpenChange, onSuccess }: Audio
                     value={generationText}
                     onChange={(e) => setGenerationText(e.target.value)}
                     placeholder='Enter the word or phrase to generate audio for...'
-                    className='min-h-[120px]'
+                    className='min-h-[80px]'
                   />
-                  <p className='text-xs text-muted-foreground'>
-                    AI will generate natural pronunciation for this text
-                  </p>
                 </div>
 
-                <div className='bg-muted/50 rounded-lg p-4'>
-                  <h4 className='font-medium mb-2 flex items-center gap-2'>
-                    <Mic className='h-4 w-4' />
-                    Generation Features
-                  </h4>
-                  <ul className='text-sm text-muted-foreground space-y-1'>
-                    <li>• Natural human-like pronunciation</li>
-                    <li>• Multiple language support</li>
-                    <li>• High-quality audio output</li>
-                    <li>• Automatic speech timing</li>
-                  </ul>
-                </div>
-
-                <div className='bg-yellow-50 dark:bg-yellow-950 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4'>
-                  <p className='text-sm text-yellow-800 dark:text-yellow-200'>
-                    <strong>Coming Soon:</strong> AI audio generation is currently in development. 
-                    This feature will be available in the next update.
-                  </p>
+                <div className='grid gap-2'>
+                  <Label htmlFor='language-select'>Language</Label>
+                  <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
+                    <SelectTrigger>
+                      <SelectValue placeholder='Select language...' />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {NARAKEET_LANGUAGES.map((lang) => (
+                        <SelectItem key={lang.code} value={lang.code}>
+                          {getLanguageDisplayName(lang)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
             </div>
@@ -357,21 +501,6 @@ export function AudioUploadDialog({ word, open, onOpenChange, onSuccess }: Audio
           
           {!showGenerateDialog ? (
             <div className='flex gap-2'>
-              {selectedFiles.length > 0 && (
-                <Button
-                  variant='outline'
-                  onClick={() => {
-                    selectedFiles.forEach((file, index) => {
-                      if (!file.uploaded && !file.uploading && !file.error) {
-                        uploadFile(file, index)
-                      }
-                    })
-                  }}
-                  disabled={uploadMutation.isPending || selectedFiles.every(f => f.uploaded || f.uploading)}
-                >
-                  Upload All ({selectedFiles.filter(f => !f.uploaded && !f.uploading && !f.error).length})
-                </Button>
-              )}
               <Button variant='outline' onClick={openFileDialog}>
                 <FolderOpen className='h-4 w-4 mr-2' />
                 Browse Files
@@ -388,7 +517,7 @@ export function AudioUploadDialog({ word, open, onOpenChange, onSuccess }: Audio
               </Button>
               <Button
                 onClick={handleGenerateAudio}
-                disabled={isGenerating || !generationText.trim()}
+                disabled={isGenerating || !generationText.trim() || !selectedLanguage}
               >
                 {isGenerating ? (
                   <>

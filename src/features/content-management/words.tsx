@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Plus, Download, BookOpen, GraduationCap } from 'lucide-react'
+import { Plus, Download, BookOpen, GraduationCap, Check, ChevronsUpDown, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -18,8 +18,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from '@/components/ui/command'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { TopNav } from '@/components/layout/top-nav'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search as SearchComponent } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { ConfigDrawer } from '@/components/config-drawer'
 import { contentApi, type Word } from '@/lib/content-api'
 import { learningCentersApi } from '@/lib/learning-centers-api'
 import { getLogoUrl } from '@/lib/media-utils'
@@ -46,8 +65,17 @@ export function WordsPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedLesson, setSelectedLesson] = useState<string>(search.lessonId?.toString() || '')
   const [difficultyFilter, setDifficultyFilter] = useState<string>('all')
+  const [lessonPopoverOpen, setLessonPopoverOpen] = useState(false)
 
-  // Fetch lessons for selection
+  // Fetch courses for lesson display
+  const {
+    data: courses = [],
+  } = useQuery({
+    queryKey: ['courses'],
+    queryFn: () => contentApi.courses.list(),
+  })
+
+  // Fetch all lessons for selection
   const {
     data: lessons = [],
     isLoading: lessonsLoading,
@@ -60,12 +88,6 @@ export function WordsPage() {
   const { data: learningCenters = [] } = useQuery({
     queryKey: ['learning-centers'],
     queryFn: () => learningCentersApi.list(),
-  })
-
-  // Fetch courses for lesson display
-  const { data: courses = [] } = useQuery({
-    queryKey: ['courses'],
-    queryFn: () => contentApi.courses.list(),
   })
 
   // Fetch words for selected lesson
@@ -134,23 +156,39 @@ export function WordsPage() {
   }
 
   const selectedLessonData = lessons.find(l => l.id.toString() === selectedLesson)
-  const selectedCourse = courses.find(c => c.id === selectedLessonData?.course_id)
-  const selectedCenter = learningCenters.find(c => c.id === selectedCourse?.learning_center_id)
+  const selectedCourseData = selectedLessonData ? courses.find(c => c.id === selectedLessonData.course_id) : null
+  const selectedCenter = learningCenters.find(c => c.id === selectedCourseData?.learning_center_id)
 
   // Show lesson selection if no lesson is selected
   if (!selectedLesson) {
     return (
-      <div className='flex-1 space-y-6 p-6'>
-        {/* Header */}
-        <div>
-          <h1 className='text-3xl font-bold tracking-tight'>Words Management</h1>
-          <p className='text-muted-foreground'>
-            Select a lesson to view and manage its vocabulary words
-          </p>
-        </div>
+      <>
+        {/* ===== Top Heading ===== */}
+        <Header>
+          <TopNav links={topNav} />
+          <div className='ms-auto flex items-center space-x-4'>
+            <SearchComponent />
+            <ThemeSwitch />
+            <ConfigDrawer />
+            <ProfileDropdown />
+          </div>
+        </Header>
 
-        {/* Lesson Selection */}
-        <Card className='max-w-2xl'>
+        {/* ===== Main ===== */}
+        <Main>
+          <div className='mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
+            <div className='space-y-1'>
+              <h1 className='text-3xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent'>
+                Words Management
+              </h1>
+              <p className='text-muted-foreground text-lg'>
+                Select a lesson to manage its vocabulary words
+              </p>
+            </div>
+          </div>
+
+          {/* Lesson Selection */}
+          <Card className='max-w-2xl mb-6'>
           <CardHeader>
             <CardTitle className='flex items-center gap-2'>
               <BookOpen className='h-5 w-5' />
@@ -161,38 +199,89 @@ export function WordsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
-            <Select value={selectedLesson} onValueChange={handleLessonChange}>
-              <SelectTrigger>
-                <SelectValue placeholder='Choose a lesson...' />
-              </SelectTrigger>
-              <SelectContent>
-                {lessons.map((lesson) => {
-                  const course = courses.find(c => c.id === lesson.course_id)
-                  const center = learningCenters.find(c => c.id === course?.learning_center_id)
-                  return (
-                    <SelectItem key={lesson.id} value={lesson.id.toString()}>
-                      <div className='flex items-center gap-3 py-1'>
-                        <Avatar className='h-8 w-8'>
-                          <AvatarImage
-                            src={getLogoUrl(center?.logo || '')}
-                            alt={center?.name}
-                          />
-                          <AvatarFallback>
-                            <BookOpen className='h-4 w-4' />
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className='flex-1'>
-                          <div className='font-medium'>{lesson.title}</div>
-                          <div className='text-sm text-muted-foreground'>
-                            {course?.title || `Course ${lesson.course_id}`} • {lesson.words_count || 0} words
-                          </div>
+            <Popover open={lessonPopoverOpen} onOpenChange={setLessonPopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant='outline'
+                  role='combobox'
+                  aria-expanded={lessonPopoverOpen}
+                  className='w-full justify-between'
+                >
+                  {selectedLesson ? (
+                    (() => {
+                      const lesson = lessons.find(l => l.id.toString() === selectedLesson)
+                      const course = courses.find(c => c.id === lesson?.course_id)
+                      const center = learningCenters.find(c => c.id === course?.learning_center_id)
+                      return (
+                        <div className='flex items-center gap-2'>
+                          <Avatar className='h-6 w-6'>
+                            <AvatarImage
+                              src={getLogoUrl(center?.logo || '')}
+                              alt={center?.name}
+                            />
+                            <AvatarFallback>
+                              <BookOpen className='h-3 w-3' />
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className='truncate'>{lesson?.title}</span>
                         </div>
-                      </div>
-                    </SelectItem>
-                  )
-                })}
-              </SelectContent>
-            </Select>
+                      )
+                    })()
+                  ) : (
+                    <div className='flex items-center gap-2 text-muted-foreground'>
+                      <Search className='h-4 w-4' />
+                      <span>Search lessons...</span>
+                    </div>
+                  )}
+                  <ChevronsUpDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className='w-full p-0'>
+                <Command>
+                  <CommandInput placeholder='Search lessons...' />
+                  <CommandEmpty>No lessons found.</CommandEmpty>
+                  <CommandGroup>
+                    {lessons.map((lesson) => {
+                      const course = courses.find(c => c.id === lesson.course_id)
+                      const center = learningCenters.find(c => c.id === course?.learning_center_id)
+                      return (
+                        <CommandItem
+                          key={lesson.id}
+                          value={`${lesson.title} ${course?.title || ''}`}
+                          onSelect={() => {
+                            handleLessonChange(lesson.id.toString())
+                            setLessonPopoverOpen(false)
+                          }}
+                        >
+                          <div className='flex items-center gap-3 w-full'>
+                            <Avatar className='h-8 w-8'>
+                              <AvatarImage
+                                src={getLogoUrl(center?.logo || '')}
+                                alt={center?.name}
+                              />
+                              <AvatarFallback>
+                                <BookOpen className='h-4 w-4' />
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className='flex-1'>
+                              <div className='font-medium'>{lesson.title}</div>
+                              <div className='text-sm text-muted-foreground'>
+                                {course?.title || `Course ${lesson.course_id}`} • Words
+                              </div>
+                            </div>
+                            <Check
+                              className={`ml-auto h-4 w-4 ${
+                                selectedLesson === lesson.id.toString() ? 'opacity-100' : 'opacity-0'
+                              }`}
+                            />
+                          </div>
+                        </CommandItem>
+                      )
+                    })}
+                  </CommandGroup>
+                </Command>
+              </PopoverContent>
+            </Popover>
 
             {lessonsLoading && (
               <div className='flex items-center justify-center py-4'>
@@ -228,67 +317,85 @@ export function WordsPage() {
             </Card>
           </div>
         )}
-      </div>
+        </Main>
+      </>
     )
   }
 
   // Show words for selected lesson
   return (
-    <div className='flex-1 space-y-6 p-6'>
-      {/* Header */}
-      <div className='flex items-center justify-between'>
-        <div>
-          <h1 className='text-3xl font-bold tracking-tight'>Words Management</h1>
-          <div className='flex items-center gap-2 mt-1'>
-            <p className='text-muted-foreground'>
-              Managing words for
-            </p>
-            {selectedCenter && (
-              <Avatar className='h-5 w-5'>
-                <AvatarImage
-                  src={getLogoUrl(selectedCenter.logo || '')}
-                  alt={selectedCenter.name}
-                />
-                <AvatarFallback>
-                  <GraduationCap className='h-3 w-3' />
-                </AvatarFallback>
-              </Avatar>
-            )}
-            <Badge variant='outline'>
-              {selectedLessonData?.title}
-            </Badge>
-            <span className='text-muted-foreground'>in</span>
-            <Badge variant='secondary'>
-              {selectedCourse?.title}
-            </Badge>
+    <>
+      {/* ===== Top Heading ===== */}
+      <Header>
+        <TopNav links={topNav} />
+        <div className='ms-auto flex items-center space-x-4'>
+          <SearchComponent />
+          <ThemeSwitch />
+          <ConfigDrawer />
+          <ProfileDropdown />
+        </div>
+      </Header>
+
+      {/* ===== Main ===== */}
+      <Main>
+        <div className='mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
+          <div className='space-y-1'>
+            <h1 className='text-3xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent'>
+              Words Management
+            </h1>
+            <div className='flex items-center gap-2 mt-1'>
+              <p className='text-muted-foreground text-lg'>
+                Managing words for
+              </p>
+              {selectedCenter && (
+                <Avatar className='h-5 w-5'>
+                  <AvatarImage
+                    src={getLogoUrl(selectedCenter.logo || '')}
+                    alt={selectedCenter.name}
+                  />
+                  <AvatarFallback>
+                    <GraduationCap className='h-3 w-3' />
+                  </AvatarFallback>
+                </Avatar>
+              )}
+              <Badge variant='outline'>
+                {selectedLessonData?.title}
+              </Badge>
+              <span className='text-muted-foreground'>in</span>
+              <Badge variant='secondary'>
+                {selectedCourseData?.title}
+              </Badge>
+            </div>
+          </div>
+          <div className='flex items-center space-x-3'>
+            <Button 
+              variant='outline' 
+              onClick={() => setSelectedLesson('')}
+            >
+              Change Lesson
+            </Button>
+            <BulkCreateWordsDialog
+              lessonId={parseInt(selectedLesson)}
+              lessonName={selectedLessonData?.title || 'Selected Lesson'}
+              onSuccess={handleRefresh}
+            />
+            <CreateWordDialog 
+              lessonId={parseInt(selectedLesson)} 
+              onSuccess={handleRefresh}
+            >
+              <Button 
+                size='lg'
+                className='bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary/80 shadow-lg hover:shadow-xl transition-all duration-200'
+              >
+                <Plus className='mr-2 h-5 w-5' />
+                Add Word
+              </Button>
+            </CreateWordDialog>
           </div>
         </div>
-        <div className='flex items-center gap-2'>
-          <Button 
-            variant='outline' 
-            onClick={() => setSelectedLesson('')}
-          >
-            Change Lesson
-          </Button>
-          <BulkCreateWordsDialog
-            lessonId={parseInt(selectedLesson)}
-            lessonName={selectedLessonData?.title || 'Selected Lesson'}
-            onSuccess={handleRefresh}
-          />
-          <CreateWordDialog 
-            lessonId={parseInt(selectedLesson)} 
-            onSuccess={handleRefresh}
-          >
-            <Button>
-              <Plus className='h-4 w-4' />
-              Add Word
-            </Button>
-          </CreateWordDialog>
-        </div>
-      </div>
 
-      {/* Filters */}
-      <div className='flex flex-col gap-3 md:flex-row md:items-center'>
+        {/* Filters */}
+        <div className='flex flex-col gap-3 md:flex-row md:items-center mb-6'>
         <div className='flex-1'>
           <Input
             placeholder='Search words, translations, or definitions...'
@@ -323,45 +430,46 @@ export function WordsPage() {
             Export
           </Button>
         </div>
-      </div>
-
-      {/* Results Summary */}
-      {(searchQuery || difficultyFilter !== 'all') && (
-        <div className='flex items-center gap-2 text-sm text-muted-foreground'>
-          <span>Showing {filteredWords.length} of {words.length} words</span>
-          {searchQuery && (
-            <Badge variant='secondary'>
-              Search: "{searchQuery}"
-            </Badge>
-          )}
-          {difficultyFilter !== 'all' && (
-            <Badge variant='secondary'>
-              Level: {difficultyOptions.find(d => d.value === difficultyFilter)?.label}
-            </Badge>
-          )}
-          <Button
-            variant='ghost'
-            size='sm'
-            onClick={() => {
-              setSearchQuery('')
-              setDifficultyFilter('all')
-            }}
-          >
-            Clear filters
-          </Button>
         </div>
-      )}
 
-      {/* Words Table */}
-      <WordsTable
-        data={filteredWords}
-        isLoading={wordsLoading}
-        onEdit={handleEdit}
-        onUploadMedia={handleUploadMedia}
-        onPreviewImage={handlePreviewImage}
-        onRefresh={handleRefresh}
-        lessonName={selectedLessonData?.title}
-      />
+        {/* Results Summary */}
+        {(searchQuery || difficultyFilter !== 'all') && (
+          <div className='flex items-center gap-2 text-sm text-muted-foreground mb-6'>
+            <span>Showing {filteredWords.length} of {words.length} words</span>
+            {searchQuery && (
+              <Badge variant='secondary'>
+                Search: "{searchQuery}"
+              </Badge>
+            )}
+            {difficultyFilter !== 'all' && (
+              <Badge variant='secondary'>
+                Level: {difficultyOptions.find(d => d.value === difficultyFilter)?.label}
+              </Badge>
+            )}
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={() => {
+                setSearchQuery('')
+                setDifficultyFilter('all')
+              }}
+            >
+              Clear filters
+            </Button>
+          </div>
+        )}
+
+        {/* Words Table */}
+        <WordsTable
+          data={filteredWords}
+          isLoading={wordsLoading}
+          onEdit={handleEdit}
+          onUploadMedia={handleUploadMedia}
+          onPreviewImage={handlePreviewImage}
+          onRefresh={handleRefresh}
+          lessonName={selectedLessonData?.title}
+        />
+      </Main>
 
       {/* Edit Dialog */}
       <EditWordDialog
@@ -395,6 +503,27 @@ export function WordsPage() {
         open={imagePreviewDialogOpen}
         onOpenChange={setImagePreviewDialogOpen}
       />
-    </div>
+    </>
   )
 }
+
+const topNav = [
+  {
+    title: 'Courses',
+    href: '/content/courses',
+    isActive: false,
+    disabled: false,
+  },
+  {
+    title: 'Lessons',
+    href: '/content/lessons',
+    isActive: false,
+    disabled: false,
+  },
+  {
+    title: 'Words',
+    href: '/content/words',
+    isActive: true,
+    disabled: false,
+  },
+]

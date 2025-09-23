@@ -1,4 +1,3 @@
-import { useNavigate, useLocation } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/auth-store'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { authApi } from '@/lib/auth-api'
@@ -10,8 +9,6 @@ interface SignOutDialogProps {
 }
 
 export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
-  const navigate = useNavigate()
-  const location = useLocation()
   const { auth } = useAuthStore()
 
   const handleSignOut = async () => {
@@ -27,13 +24,8 @@ export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
       auth.reset()
       toast.success('Signed out successfully')
       
-      // Preserve current location for redirect after sign-in
-      const currentPath = location.href
-      navigate({
-        to: '/sign-in',
-        search: { redirect: currentPath },
-        replace: true,
-      })
+      // Redirect to sign-in page
+      window.location.href = '/sign-in'
     }
   }
 

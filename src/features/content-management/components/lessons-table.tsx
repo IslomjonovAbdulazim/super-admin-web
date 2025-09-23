@@ -205,7 +205,7 @@ export function LessonsTable({
                       <div className='flex items-center gap-2'>
                         <Type className='h-4 w-4 text-muted-foreground' />
                         <span className='text-sm font-medium'>
-                          {lesson.words_count || 0} words
+                          Words
                         </span>
                       </div>
                     </Button>
