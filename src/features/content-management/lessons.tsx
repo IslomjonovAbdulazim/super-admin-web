@@ -12,13 +12,6 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
   Command,
   CommandEmpty,
   CommandGroup,
@@ -108,7 +101,6 @@ export function LessonsPage() {
     navigate({ 
       to: '/content/words', 
       search: { 
-        courseId: lesson.course_id,
         lessonId: lesson.id 
       } 
     })
