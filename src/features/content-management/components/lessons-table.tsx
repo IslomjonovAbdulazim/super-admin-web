@@ -38,7 +38,6 @@ import {
 } from '@/components/ui/table'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { contentApi, type Lesson } from '@/lib/content-api'
-import { cn } from '@/lib/utils'
 
 interface LessonsTableProps {
   data: Lesson[]

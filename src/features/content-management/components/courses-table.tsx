@@ -11,7 +11,6 @@ import {
   Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -41,7 +40,6 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { contentApi, type Course } from '@/lib/content-api'
 import { type LearningCenter } from '@/lib/learning-centers-api'
 import { getLogoUrl } from '@/lib/media-utils'
-import { cn } from '@/lib/utils'
 
 interface CoursesTableProps {
   data: Course[]
@@ -181,7 +179,7 @@ export function CoursesTable({
                         <div className='flex items-center gap-3'>
                           <Avatar className='h-8 w-8'>
                             <AvatarImage
-                              src={getLogoUrl(center?.logo)}
+                              src={getLogoUrl(center?.logo || null)}
                               alt={center?.name}
                             />
                             <AvatarFallback>

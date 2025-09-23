@@ -1,0 +1,6 @@
+import{c,j as e,B as l,L as r,e as m}from"./index-BOHIyxk_.js";import{D as x,a as h,b as u,e as p}from"./confirm-dialog--pkr7C4M.js";/**
+ * @license lucide-react v0.542.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const j=[["path",{d:"M4 12h16",key:"1lakjw"}],["path",{d:"M4 18h16",key:"19g7jn"}],["path",{d:"M4 6h16",key:"1o0s65"}]],g=c("menu",j);function f({className:d,links:t,...i}){return e.jsxs(e.Fragment,{children:[e.jsx("div",{className:"lg:hidden",children:e.jsxs(x,{modal:!1,children:[e.jsx(h,{asChild:!0,children:e.jsx(l,{size:"icon",variant:"outline",className:"md:size-7",children:e.jsx(g,{})})}),e.jsx(u,{side:"bottom",align:"start",children:t.map(({title:s,href:n,isActive:a,disabled:o})=>e.jsx(p,{asChild:!0,children:e.jsx(r,{to:n,className:a?"":"text-muted-foreground",disabled:o,children:s})},`${s}-${n}`))})]})}),e.jsx("nav",{className:m("hidden items-center space-x-4 lg:flex lg:space-x-4 xl:space-x-6",d),...i,children:t.map(({title:s,href:n,isActive:a,disabled:o})=>e.jsx(r,{to:n,disabled:o,className:`hover:text-primary text-sm font-medium transition-colors ${a?"":"text-muted-foreground"}`,children:s},`${s}-${n}`))})]})}export{f as T};

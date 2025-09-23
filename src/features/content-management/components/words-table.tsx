@@ -40,9 +40,8 @@ import {
 } from '@/components/ui/table'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { contentApi, type Word } from '@/lib/content-api'
-import { getAudioUrl, getImageUrl } from '@/lib/media-utils'
+import { getAudioUrl } from '@/lib/media-utils'
 import { difficultyOptions } from '../data/schema'
-import { cn } from '@/lib/utils'
 
 interface WordsTableProps {
   data: Word[]
@@ -166,7 +165,7 @@ export function WordsTable({
             <div className='text-right'>
               <div className='text-sm text-muted-foreground'>With Media</div>
               <div className='text-2xl font-bold text-primary'>
-                {data.filter(w => w.audio_url || w.image_url).length}
+                {data.filter(w => w.audio || w.image).length}
               </div>
             </div>
           </div>

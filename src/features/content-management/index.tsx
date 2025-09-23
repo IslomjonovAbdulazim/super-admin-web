@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { 
   BookOpen, 
@@ -6,7 +5,6 @@ import {
   Type, 
   Building2,
   TrendingUp,
-  Users,
   Activity,
   BarChart3
 } from 'lucide-react'
@@ -19,12 +17,10 @@ import {
 } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { contentApi } from '@/lib/content-api'
 import { learningCentersApi } from '@/lib/learning-centers-api'
 
 export function ContentManagementDashboard() {
-  const [selectedTimeRange, setSelectedTimeRange] = useState('30d')
 
   // Fetch all content data
   const { data: courses = [] } = useQuery({

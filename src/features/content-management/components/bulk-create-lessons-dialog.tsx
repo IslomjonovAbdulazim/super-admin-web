@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { FileText, CheckCircle, XCircle, AlertCircle, Copy, Download } from 'lucide-react'
+import { FileText, CheckCircle, XCircle, Copy, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -17,7 +17,7 @@ import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { contentApi, type CreateLessonRequest } from '@/lib/content-api'
+import { contentApi } from '@/lib/content-api'
 import { cn } from '@/lib/utils'
 
 interface BulkCreateLessonsDialogProps {
@@ -78,7 +78,7 @@ export function BulkCreateLessonsDialog({
   const [jsonInput, setJsonInput] = useState('')
   const [validationErrors, setValidationErrors] = useState<string[]>([])
   const [parsedLessons, setParsedLessons] = useState<LessonJson[]>([])
-  const [isCreating, setIsCreating] = useState(false)
+  const [, setIsCreating] = useState(false)
   const [creationResults, setCreationResults] = useState<CreationResult[]>([])
   const [currentStep, setCurrentStep] = useState<'input' | 'preview' | 'creating' | 'results'>('input')
   const [progress, setProgress] = useState(0)

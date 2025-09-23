@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Edit, BookOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -23,13 +23,6 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { contentApi, type Lesson } from '@/lib/content-api'
 import { updateLessonSchema, type UpdateLessonData } from '../data/schema'
 
@@ -52,11 +45,6 @@ export function EditLessonDialog({ lesson, open, onOpenChange, onSuccess }: Edit
     },
   })
 
-  // Fetch courses for dropdown
-  const { data: courses, isLoading: coursesLoading } = useQuery({
-    queryKey: ['courses'],
-    queryFn: () => contentApi.courses.list(),
-  })
 
   // Update lesson mutation
   const updateMutation = useMutation({

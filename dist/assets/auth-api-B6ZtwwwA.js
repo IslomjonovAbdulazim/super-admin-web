@@ -1,0 +1,1 @@
+import{a}from"./api-IR80a7v1.js";const o={SUPER_ADMIN_ENDPOINT:"/api/v1/auth/super-admin/login"},e={login:async t=>(await a.post(o.SUPER_ADMIN_ENDPOINT,t)).data,verifyToken:async()=>(await a.get("/api/v1/auth/verify")).data,logout:async()=>{await a.post("/api/v1/auth/logout")}};export{e as a};

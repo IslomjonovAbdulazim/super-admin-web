@@ -194,7 +194,7 @@ export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUser
               <FormField
                 control={form.control}
                 name='role'
-                render={({ field }) => (
+                render={({ }) => (
                   <FormItem>
                     <FormLabel>Role</FormLabel>
                     <FormControl>
