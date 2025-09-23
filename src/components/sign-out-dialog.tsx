@@ -24,8 +24,8 @@ export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
       auth.reset()
       toast.success('Signed out successfully')
       
-      // Redirect to sign-in page
-      window.location.href = '/sign-in'
+      // Redirect to login page
+      window.location.href = '/login'
     }
   }
 
