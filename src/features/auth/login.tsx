@@ -11,18 +11,23 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { PasswordInput } from '@/components/password-input'
+import { useTranslation } from '@/context/translation-provider'
 
-const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
-})
-
-type LoginFormData = z.infer<typeof loginSchema>
+type LoginFormData = {
+  email: string
+  password: string
+}
 
 export function Login() {
   const [isLoading, setIsLoading] = useState(false)
   const navigate = useNavigate()
   const { auth } = useAuthStore()
+  const { t } = useTranslation()
+
+  const loginSchema = z.object({
+    email: z.string().email(t.auth.emailValidation),
+    password: z.string().min(1, t.auth.passwordRequired),
+  })
 
   const {
     register,
@@ -40,10 +45,10 @@ export function Login() {
       auth.setUser(response.user)
       auth.setAccessToken(response.access_token)
       
-      toast.success('Login successful!')
+      toast.success(t.auth.loginSuccess)
       navigate({ to: '/' })
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || 'Login failed. Please try again.'
+      const errorMessage = error.response?.data?.message || t.auth.loginFailed
       toast.error(errorMessage)
     } finally {
       setIsLoading(false)
@@ -54,19 +59,19 @@ export function Login() {
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl text-center">Super Admin Login</CardTitle>
+          <CardTitle className="text-2xl text-center">{t.auth.loginTitle}</CardTitle>
           <CardDescription className="text-center">
-            Enter your credentials to access the admin panel
+            {t.auth.loginDescription}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t.auth.email}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@gmail.com"
+                placeholder={t.auth.emailPlaceholder}
                 {...register('email')}
                 disabled={isLoading}
               />
@@ -76,10 +81,10 @@ export function Login() {
             </div>
             
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t.auth.password}</Label>
               <PasswordInput
                 id="password"
-                placeholder="Enter your password"
+                placeholder={t.auth.passwordPlaceholder}
                 {...register('password')}
                 disabled={isLoading}
               />
@@ -93,7 +98,7 @@ export function Login() {
               className="w-full" 
               disabled={isLoading}
             >
-              {isLoading ? 'Signing in...' : 'Sign In'}
+              {isLoading ? t.auth.signingIn : t.auth.signIn}
             </Button>
           </form>
         </CardContent>
